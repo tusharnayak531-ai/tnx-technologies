@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "NS_Vertex_Client_Portal_Upgrade (1).zip"
+      - "NS_Vertex_With_AI_Concierge_Estimator.zip"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -26,7 +26,7 @@ jobs:
       - name: Extract website
         run: |
           mkdir -p public
-          unzip -o "NS_Vertex_Client_Portal_Upgrade (1).zip" -d public
+          unzip -o "NS_Vertex_With_AI_Concierge_Estimator.zip" -d public
           test -f public/index.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
