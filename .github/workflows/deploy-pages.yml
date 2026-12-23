@@ -33,31 +33,39 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          marker = "/* Premium upgrade layer */"
+          markers = [
+              "/* Premium upgrade layer */",
+              "::selection{background:rgba(95,225,255,.28)",
+          ]
+          ending = "@media(prefers-reduced-motion:reduce)"
           for path in Path("public").rglob("*.html"):
               text = path.read_text(encoding="utf-8", errors="replace")
-              start = text.find(marker)
-              if start == -1:
+              starts = [text.find(m) for m in markers]
+              starts = [p for p in starts if p >= 0]
+              if not starts:
                   continue
-
-              # Remove the pasted CSS block, including nested media-query braces.
-              brace = text.find("{", start)
-              if brace == -1:
-                  continue
-              depth = 0
-              end = None
-              for i in range(brace, len(text)):
-                  if text[i] == "{":
-                      depth += 1
-                  elif text[i] == "}":
-                      depth -= 1
-                      if depth == 0:
-                          end = i + 1
+              start = min(starts)
+              end_marker = text.find(ending, start)
+              if end_marker >= 0:
+                  brace = text.find("{", end_marker)
+                  close = text.find("}", brace + 1) if brace >= 0 else -1
+                  end = close + 1 if close >= 0 else -1
+              else:
+                  end = -1
+              if end < 0:
+                  # Fallback: remove the pasted run of CSS through the final
+                  # closing brace before the next HTML tag or end of document.
+                  close = text.find("}", start)
+                  while close >= 0:
+                      nxt = text.find("}", close + 1)
+                      if nxt < 0:
+                          end = close + 1
                           break
-              if end is not None:
+                      close = nxt
+              if end > start:
                   text = text[:start] + text[end:]
                   path.write_text(text, encoding="utf-8")
-                  print(f"Removed pasted CSS from {path}")
+                  print(f"Removed CSS snippet from {path}")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
