@@ -28,6 +28,37 @@ jobs:
           mkdir -p public
           unzip -o "NS_Vertex_With_AI_Concierge_Estimator.zip" -d public
           test -f public/index.html
+      - name: Remove accidentally displayed CSS snippet
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          marker = "/* Premium upgrade layer */"
+          for path in Path("public").rglob("*.html"):
+              text = path.read_text(encoding="utf-8", errors="replace")
+              start = text.find(marker)
+              if start == -1:
+                  continue
+
+              # Remove the pasted CSS block, including nested media-query braces.
+              brace = text.find("{", start)
+              if brace == -1:
+                  continue
+              depth = 0
+              end = None
+              for i in range(brace, len(text)):
+                  if text[i] == "{":
+                      depth += 1
+                  elif text[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = i + 1
+                          break
+              if end is not None:
+                  text = text[:start] + text[end:]
+                  path.write_text(text, encoding="utf-8")
+                  print(f"Removed pasted CSS from {path}")
+          PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
